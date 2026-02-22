@@ -30,3 +30,10 @@ This monorepo contains a Peer-to-Peer (P2P) parking marketplace designed to solv
    ```bash
    docker compose down
    ```
+
+## Auth and Users
+
+- Backend authentication uses AWS Cognito JWT validation.
+- The backend persists authenticated users in a `users` table (PostgreSQL).
+- User roles are DB-backed with enum values `HOST` and `DRIVER`.
+- A user can hold both roles at the same time.
