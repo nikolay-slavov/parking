@@ -1,0 +1,47 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgis/postgis:15-3.4-alpine
+    container_name: parking_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: local_password
+      POSTGRES_DB: parking
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: parking_storage
+    ports:
+      - "9000:9000" # The S3 API port (what your Node.js backend talks to)
+      - "9001:9001" # The Web Console port (for you to view files)
+    environment:
+      MINIO_ROOT_USER: local_admin
+      MINIO_ROOT_PASSWORD: local_password
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+  minio-setup:
+    image: minio/mc:latest
+    container_name: parking_storage_setup
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 3;
+      /usr/bin/mc alias set local_s3 http://minio:9000 local_admin local_password;
+      /usr/bin/mc mb local_s3/parking-spots-dev || true;
+      /usr/bin/mc anonymous set download local_s3/parking-spots-dev;
+      exit 0;
+      "
+
+volumes:
+  postgres_data:
+  minio_data:
